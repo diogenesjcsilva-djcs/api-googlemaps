@@ -245,8 +245,8 @@ export default function MapView({ encodedPolyline, originAddress, destinationAdd
   return (
     <div className="map-container">
       <Map
-        // Centro inicial padrão: São Paulo (região específica)
-        defaultCenter={{ lat: -23.55052, lng: -46.633308 }}
+        // Centro inicial padrão: Recife (região específica)
+        defaultCenter={{ lat: -8.0578, lng: -34.8829 }}
         defaultZoom={13} // Zoom aproximado na cidade
         
         // Estilo escuro do mapa estilo Uber
