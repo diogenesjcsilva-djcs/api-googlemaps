@@ -60,118 +60,204 @@ function decodePolyline(encoded) {
 //   3. Adiciona markers de origem (verde) e destino (vermelho)
 //   4. Ajusta o zoom para mostrar a rota inteira
 
+const UBER_DARK_STYLE = [
+  {
+    "elementType": "geometry",
+    "stylers": [
+      {
+        "color": "#181818" // Fundo cinza bem escuro
+      }
+    ]
+  },
+  {
+    "elementType": "labels.icon",
+    "stylers": [
+      {
+        "visibility": "off" // Esconde ícones de comércio, hospitais, etc.
+      }
+    ]
+  },
+  {
+    "elementType": "labels.text.fill",
+    "stylers": [
+      {
+        "color": "#757575"
+      }
+    ]
+  },
+  {
+    "elementType": "labels.text.stroke",
+    "stylers": [
+      {
+        "color": "#181818"
+      }
+    ]
+  },
+  {
+    "featureType": "administrative",
+    "elementType": "geometry",
+    "stylers": [
+      {
+        "color": "#2c2c2c"
+      }
+    ]
+  },
+  {
+    "featureType": "poi",
+    "stylers": [
+      {
+        "visibility": "off" // Esconde nomes de pontos de interesse
+      }
+    ]
+  },
+  {
+    "featureType": "road",
+    "elementType": "geometry.fill",
+    "stylers": [
+      {
+        "color": "#262626" // Ruas normais
+      }
+    ]
+  },
+  {
+    "featureType": "road.highway",
+    "elementType": "geometry.fill",
+    "stylers": [
+      {
+        "color": "#333333" // Rodovias um pouco mais claras
+      }
+    ]
+  },
+  {
+    "featureType": "road.highway",
+    "elementType": "geometry.stroke",
+    "stylers": [
+      {
+        "color": "#181818"
+      }
+    ]
+  },
+  {
+    "featureType": "water",
+    "elementType": "geometry",
+    "stylers": [
+      {
+        "color": "#0d1117" // Água escura/azulada
+      }
+    ]
+  }
+];
+
 function MapContent({ encodedPolyline, originAddress, destinationAddress }) {
-  // useMap() dá acesso direto ao objeto google.maps.Map
   const map = useMap();
 
-  // Refs para guardar referências aos objetos do Google Maps
-  // (precisamos limpá-los quando a rota mudar)
-  const polylineRef = useRef(null);
+  // Guardamos referências para podermos limpar as linhas e marcadores antigos
+  const borderPolylineRef = useRef(null);
+  const corePolylineRef = useRef(null);
   const markersRef = useRef([]);
 
-  // Função que limpa rota e markers anteriores do mapa
   const clearRoute = useCallback(() => {
-    // Remove a polyline anterior
-    if (polylineRef.current) {
-      polylineRef.current.setMap(null);
-      polylineRef.current = null;
+    if (borderPolylineRef.current) {
+      borderPolylineRef.current.setMap(null);
+      borderPolylineRef.current = null;
     }
-    // Remove todos os markers anteriores
+    if (corePolylineRef.current) {
+      corePolylineRef.current.setMap(null);
+      corePolylineRef.current = null;
+    }
     markersRef.current.forEach(marker => marker.setMap(null));
     markersRef.current = [];
   }, []);
 
-  // Efeito que roda quando a polyline muda (nova rota calculada)
   useEffect(() => {
     if (!map || !encodedPolyline) return;
 
-    // 1. Limpar rota anterior
     clearRoute();
 
-    // 2. Decodificar a polyline
     const path = decodePolyline(encodedPolyline);
     if (path.length === 0) return;
 
-    // 3. Desenhar a linha da rota
-    polylineRef.current = new google.maps.Polyline({
+    // 1. Linha da Rota (Efeito Uber: Borda preta grossa + Linha central neon azul)
+    borderPolylineRef.current = new google.maps.Polyline({
       path: path,
-      geodesic: true,                    // segue a curvatura da Terra
-      strokeColor: '#6366f1',            // cor indigo (nossa cor accent)
-      strokeOpacity: 0.9,
-      strokeWeight: 5,                   // largura da linha
+      geodesic: true,
+      strokeColor: '#000000',
+      strokeOpacity: 0.6,
+      strokeWeight: 7, // Borda externa
       map: map,
     });
 
-    // 4. Adicionar marker de ORIGEM (primeiro ponto)
+    corePolylineRef.current = new google.maps.Polyline({
+      path: path,
+      geodesic: true,
+      strokeColor: '#00e5ff', // Neon Cyan / Azul Uber
+      strokeOpacity: 1.0,
+      strokeWeight: 3.5, // Rota centralizada
+      map: map,
+    });
+
+    // 2. Marcador de ORIGEM (Estilo Uber: Círculo verde moderno e discreto)
     const originMarker = new google.maps.Marker({
       position: path[0],
       map: map,
       title: originAddress || 'Origem',
       icon: {
         path: google.maps.SymbolPath.CIRCLE,
-        scale: 10,
-        fillColor: '#10b981',            // verde
+        scale: 6,
+        fillColor: '#10b981', // Verde esmeralda
         fillOpacity: 1,
         strokeColor: '#ffffff',
-        strokeWeight: 3,
+        strokeWeight: 2.5,
       },
     });
 
-    // 5. Adicionar marker de DESTINO (último ponto)
+    // 3. Marcador de DESTINO (Estilo Uber: Quadrado preto clássico com borda branca)
     const destinationMarker = new google.maps.Marker({
       position: path[path.length - 1],
       map: map,
       title: destinationAddress || 'Destino',
       icon: {
-        path: google.maps.SymbolPath.CIRCLE,
-        scale: 10,
-        fillColor: '#ef4444',            // vermelho
+        path: 'M -4,-4 L 4,-4 L 4,4 L -4,4 Z', // Caminho SVG de um quadrado
+        fillColor: '#000000', // Preto sólido
         fillOpacity: 1,
-        strokeColor: '#ffffff',
-        strokeWeight: 3,
+        strokeColor: '#ffffff', // Borda branca de destaque
+        strokeWeight: 2,
+        scale: 1.5,
       },
     });
 
     markersRef.current = [originMarker, destinationMarker];
 
-    // 6. Ajustar o zoom para mostrar a rota inteira
-    //    fitBounds calcula o retângulo que engloba todos os pontos
-    //    e ajusta o zoom automaticamente
+    // Ajusta o enquadramento da câmera
     const bounds = new google.maps.LatLngBounds();
     path.forEach(point => bounds.extend(point));
-    map.fitBounds(bounds, { top: 50, right: 50, bottom: 50, left: 50 });
+    map.fitBounds(bounds, { top: 70, right: 70, bottom: 70, left: 70 });
 
-    // Cleanup: limpar quando o componente desmontar
     return () => clearRoute();
   }, [map, encodedPolyline, originAddress, destinationAddress, clearRoute]);
 
-  return null; // Este componente não renderiza HTML — só manipula o mapa
+  return null;
 }
 
-// ============================================================
-// COMPONENTE PRINCIPAL: MapView
-// ============================================================
 export default function MapView({ encodedPolyline, originAddress, destinationAddress }) {
   const isLoaded = useApiIsLoaded();
 
   return (
     <div className="map-container">
       <Map
-        // Centro inicial: Brasil (São Paulo)
-        defaultCenter={{ lat: -14.235, lng: -51.9253 }}
-        defaultZoom={4}
-        // ID do mapa (necessário para estilos customizados, pode ser qualquer string)
-        mapId="route-calculator-map"
-        // Desabilita controles desnecessários para interface limpa
-        streetViewControl={false}
-        mapTypeControl={false}
-        fullscreenControl={false}
-        // Estilo do container do mapa
+        // Centro inicial padrão: São Paulo (região específica)
+        defaultCenter={{ lat: -23.55052, lng: -46.633308 }}
+        defaultZoom={13} // Zoom aproximado na cidade
+        
+        // Estilo escuro do mapa estilo Uber
+        options={{
+          styles: UBER_DARK_STYLE,
+          disableDefaultUI: true, // Remove botões nativos poluídos
+          zoomControl: true, // Mantém controle de zoom sutil
+        }}
+        
         style={{ width: '100%', height: '100%' }}
-        // Estilo escuro do mapa para combinar com nosso dark mode
-        colorScheme="DARK"
       >
-        {/* MapContent manipula a polyline e markers dentro do contexto do Map */}
         {isLoaded && (
           <MapContent
             encodedPolyline={encodedPolyline}
