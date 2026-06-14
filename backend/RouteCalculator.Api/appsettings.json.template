@@ -1,0 +1,17 @@
+{
+  "Logging": {
+    "LogLevel": {
+      "Default": "Information",
+      "Microsoft.AspNetCore": "Warning"
+    }
+  },
+  "AllowedHosts": "*",
+  "GoogleMaps": {
+    "ApiKey": "SUA_API_KEY_DO_GOOGLE_MAPS_AQUI"
+  },
+  "Tariffs": {
+    "BaseFare": 5.00,
+    "PerKm": 1.50,
+    "PerMinute": 0.30
+  }
+}

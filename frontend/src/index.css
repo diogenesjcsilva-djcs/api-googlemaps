@@ -1,0 +1,788 @@
+/* ============================================================
+   DESIGN SYSTEM — Calculadora de Rotas
+   ============================================================
+   Organização:
+   1. Variáveis CSS (cores, espaçamentos, sombras)
+   2. Reset e base
+   3. Tipografia
+   4. Layout principal
+   5. Componentes (sidebar, cards, inputs, botões)
+   6. Animações
+   7. Responsividade (tablet e mobile)
+   ============================================================ */
+
+/* ============================================================
+   1. VARIÁVEIS CSS
+   ============================================================
+   Todas as cores, tamanhos e efeitos definidos aqui.
+   Para mudar o visual da app inteira, basta alterar estes valores.
+   ============================================================ */
+:root {
+  /* --- Cores de fundo --- */
+  --bg-primary: #0a0a0f;           /* fundo principal (quase preto) */
+  --bg-secondary: #12121a;         /* fundo do sidebar */
+  --bg-card: rgba(255, 255, 255, 0.04);  /* fundo dos cards (semi-transparente) */
+  --bg-card-hover: rgba(255, 255, 255, 0.08);
+  --bg-input: rgba(255, 255, 255, 0.06);
+  --bg-input-focus: rgba(255, 255, 255, 0.10);
+
+  /* --- Cores de texto --- */
+  --text-primary: #e2e8f0;         /* texto principal (branco suave) */
+  --text-secondary: #94a3b8;       /* texto secundário (cinza) */
+  --text-muted: #64748b;           /* texto discreto */
+
+  /* --- Cores de destaque (gradiente azul-violeta) --- */
+  --accent-start: #6366f1;         /* indigo */
+  --accent-end: #8b5cf6;           /* violeta */
+  --accent-glow: rgba(99, 102, 241, 0.3);
+
+  /* --- Cores de estado --- */
+  --success: #10b981;              /* verde (sucesso) */
+  --warning: #f59e0b;              /* amarelo (atenção) */
+  --error: #ef4444;                /* vermelho (erro) */
+  --info: #3b82f6;                 /* azul (informação) */
+
+  /* --- Bordas --- */
+  --border-color: rgba(255, 255, 255, 0.08);
+  --border-color-hover: rgba(255, 255, 255, 0.15);
+
+  /* --- Espaçamentos (escala de 4px) --- */
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 32px;
+  --space-2xl: 48px;
+
+  /* --- Bordas arredondadas --- */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-full: 9999px;
+
+  /* --- Sombras --- */
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.5);
+  --shadow-glow: 0 0 20px var(--accent-glow);
+
+  /* --- Glassmorphism --- */
+  --glass-blur: blur(20px);
+  --glass-bg: rgba(255, 255, 255, 0.05);
+  --glass-border: 1px solid rgba(255, 255, 255, 0.1);
+
+  /* --- Sidebar --- */
+  --sidebar-width: 400px;
+
+  /* --- Transições --- */
+  --transition-fast: 150ms ease;
+  --transition-base: 250ms ease;
+  --transition-slow: 400ms ease;
+}
+
+/* ============================================================
+   2. RESET E BASE
+   ============================================================ */
+*,
+*::before,
+*::after {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html {
+  height: 100%;
+  -webkit-font-smoothing: antialiased;  /* texto mais suave no Mac/Chrome */
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  height: 100%;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--text-primary);
+  background: var(--bg-primary);
+  overflow: hidden;  /* evita scroll no body — o mapa ocupa tudo */
+}
+
+#root {
+  height: 100%;
+}
+
+/* ============================================================
+   3. TIPOGRAFIA
+   ============================================================
+   clamp(min, preferido, max) → escala fluida entre tamanhos.
+   Exemplo: clamp(1.2rem, 2vw, 1.5rem)
+     - mínimo: 1.2rem (telas pequenas)
+     - ideal: 2vw (proporcional à largura)
+     - máximo: 1.5rem (telas grandes)
+   ============================================================ */
+.app-title {
+  font-size: clamp(1.2rem, 2.5vw, 1.6rem);
+  font-weight: 700;
+  background: linear-gradient(135deg, var(--accent-start), var(--accent-end));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  letter-spacing: -0.02em;
+}
+
+.section-title {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+  margin-bottom: var(--space-md);
+}
+
+/* ============================================================
+   4. LAYOUT PRINCIPAL
+   ============================================================
+   Desktop: sidebar fixa à esquerda + mapa ocupando o resto.
+   Usa CSS Grid para dividir o espaço.
+   ============================================================ */
+.app-layout {
+  display: grid;
+  grid-template-columns: var(--sidebar-width) 1fr;
+  height: 100vh;
+  width: 100vw;
+  overflow: hidden;
+}
+
+/* --- Sidebar --- */
+.sidebar {
+  background: var(--bg-secondary);
+  border-right: 1px solid var(--border-color);
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.sidebar-header {
+  padding: var(--space-lg);
+  border-bottom: 1px solid var(--border-color);
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  flex-shrink: 0;
+}
+
+.sidebar-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--space-lg);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+
+  /* Scrollbar customizada */
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255,255,255,0.1) transparent;
+}
+
+.sidebar-content::-webkit-scrollbar {
+  width: 6px;
+}
+
+.sidebar-content::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.sidebar-content::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: var(--radius-full);
+}
+
+/* --- Área do mapa --- */
+.map-container {
+  position: relative;
+  width: 100%;
+  height: 100vh;
+}
+
+/* ============================================================
+   5. COMPONENTES
+   ============================================================ */
+
+/* --- Cards com Glassmorphism --- */
+.glass-card {
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: var(--glass-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-lg);
+  transition: all var(--transition-base);
+}
+
+.glass-card:hover {
+  background: var(--bg-card-hover);
+  border-color: var(--border-color-hover);
+}
+
+/* --- Inputs --- */
+.input-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.input-label {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.input-field {
+  width: 100%;
+  padding: var(--space-md);
+  background: var(--bg-input);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 0.95rem;
+  outline: none;
+  transition: all var(--transition-fast);
+  min-height: 48px;  /* tamanho de toque para mobile */
+}
+
+.input-field::placeholder {
+  color: var(--text-muted);
+}
+
+.input-field:focus {
+  background: var(--bg-input-focus);
+  border-color: var(--accent-start);
+  box-shadow: 0 0 0 3px var(--accent-glow);
+}
+
+/* --- Botão swap (trocar origem/destino) --- */
+.swap-button {
+  align-self: center;
+  background: var(--bg-input);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-full);
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: var(--text-secondary);
+  font-size: 1.1rem;
+  transition: all var(--transition-fast);
+}
+
+.swap-button:hover {
+  background: var(--bg-card-hover);
+  border-color: var(--accent-start);
+  color: var(--accent-start);
+  transform: rotate(180deg);
+}
+
+/* --- Seletor de modo de viagem --- */
+.travel-modes {
+  display: flex;
+  gap: var(--space-sm);
+}
+
+.travel-mode-btn {
+  flex: 1;
+  padding: var(--space-sm) var(--space-md);
+  background: var(--bg-input);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  color: var(--text-secondary);
+  font-size: 1.2rem;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-height: 48px;
+  justify-content: center;
+}
+
+.travel-mode-btn span {
+  font-size: 0.65rem;
+  font-weight: 500;
+}
+
+.travel-mode-btn:hover {
+  background: var(--bg-card-hover);
+  border-color: var(--border-color-hover);
+}
+
+.travel-mode-btn.active {
+  background: linear-gradient(135deg, var(--accent-start), var(--accent-end));
+  border-color: transparent;
+  color: white;
+  box-shadow: var(--shadow-glow);
+}
+
+/* --- Botão principal (Calcular Rota) --- */
+.btn-primary {
+  width: 100%;
+  padding: var(--space-md) var(--space-lg);
+  background: linear-gradient(135deg, var(--accent-start), var(--accent-end));
+  border: none;
+  border-radius: var(--radius-md);
+  color: white;
+  font-family: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--transition-base);
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-sm);
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-glow), var(--shadow-md);
+}
+
+.btn-primary:active {
+  transform: translateY(0);
+}
+
+.btn-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* --- Painel de resultados --- */
+.results-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-md);
+}
+
+.result-item {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: var(--space-md);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  transition: all var(--transition-fast);
+}
+
+.result-item:hover {
+  border-color: var(--border-color-hover);
+  background: var(--bg-card-hover);
+}
+
+.result-icon {
+  font-size: 1.5rem;
+}
+
+.result-value {
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.result-label {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+/* Destaque especial para o custo */
+.result-item.highlight {
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.1), rgba(139, 92, 246, 0.1));
+  border-color: rgba(99, 102, 241, 0.3);
+}
+
+.result-item.highlight .result-value {
+  background: linear-gradient(135deg, var(--accent-start), var(--accent-end));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* Breakdown do custo */
+.cost-breakdown {
+  grid-column: 1 / -1;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  padding: var(--space-sm) var(--space-md);
+  background: var(--bg-card);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-color);
+}
+
+/* --- Accordion (painel de tarifas) --- */
+.accordion {
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.accordion-header {
+  width: 100%;
+  padding: var(--space-md) var(--space-lg);
+  background: var(--bg-card);
+  border: none;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  transition: all var(--transition-fast);
+}
+
+.accordion-header:hover {
+  background: var(--bg-card-hover);
+  color: var(--text-primary);
+}
+
+.accordion-icon {
+  transition: transform var(--transition-base);
+  font-size: 0.8rem;
+}
+
+.accordion-icon.open {
+  transform: rotate(180deg);
+}
+
+.accordion-body {
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height var(--transition-slow);
+}
+
+.accordion-body.open {
+  max-height: 300px;
+}
+
+.accordion-content {
+  padding: var(--space-md) var(--space-lg) var(--space-lg);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.tariff-input-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+}
+
+.tariff-input-row label {
+  flex: 1;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.tariff-input-row input {
+  width: 100px;
+  padding: var(--space-sm) var(--space-md);
+  background: var(--bg-input);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 0.9rem;
+  text-align: right;
+  outline: none;
+  transition: all var(--transition-fast);
+}
+
+.tariff-input-row input:focus {
+  border-color: var(--accent-start);
+  box-shadow: 0 0 0 3px var(--accent-glow);
+}
+
+/* --- Loading Spinner --- */
+.spinner {
+  width: 20px;
+  height: 20px;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-top-color: white;
+  border-radius: 50%;
+  animation: spin 0.6s linear infinite;
+}
+
+/* --- Mensagem de erro --- */
+.error-message {
+  padding: var(--space-md);
+  background: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  border-radius: var(--radius-md);
+  color: var(--error);
+  font-size: 0.85rem;
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+/* --- Endereços formatados --- */
+.address-display {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  padding: var(--space-sm) 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.address-display span {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-sm);
+}
+
+/* ============================================================
+   6. ANIMAÇÕES
+   ============================================================ */
+
+/* Rotação do spinner */
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Fade in + slide up (para resultados) */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.fade-in-up {
+  animation: fadeInUp 0.4s ease forwards;
+}
+
+/* Atraso escalonado para cada card de resultado */
+.result-item:nth-child(1) { animation-delay: 0ms; }
+.result-item:nth-child(2) { animation-delay: 80ms; }
+.result-item:nth-child(3) { animation-delay: 160ms; }
+.result-item:nth-child(4) { animation-delay: 240ms; }
+
+/* Pulse suave (para indicar carregamento) */
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+.loading-pulse {
+  animation: pulse 1.5s ease infinite;
+}
+
+/* ============================================================
+   7. RESPONSIVIDADE
+   ============================================================
+   
+   Desktop (≥1024px):  sidebar fixa + mapa ao lado
+   Tablet  (768-1023): sidebar overlay + mapa fullscreen
+   Mobile  (<768px):   layout vertical (mapa + painel embaixo)
+   ============================================================ */
+
+/* --- TABLET (768px – 1023px) --- */
+@media (max-width: 1023px) and (min-width: 768px) {
+  :root {
+    --sidebar-width: 360px;
+  }
+
+  .app-layout {
+    grid-template-columns: 1fr;
+    position: relative;
+  }
+
+  /* Sidebar vira overlay lateral */
+  .sidebar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 1000;
+    width: var(--sidebar-width);
+    height: 100vh;
+    box-shadow: var(--shadow-lg);
+    transform: translateX(0);
+    transition: transform var(--transition-slow);
+  }
+
+  .sidebar.collapsed {
+    transform: translateX(calc(-1 * var(--sidebar-width)));
+  }
+
+  /* Botão para abrir/fechar sidebar no tablet */
+  .sidebar-toggle {
+    display: flex;
+    position: absolute;
+    top: var(--space-md);
+    left: var(--space-md);
+    z-index: 999;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    padding: var(--space-sm) var(--space-md);
+    color: var(--text-primary);
+    font-size: 1.2rem;
+    cursor: pointer;
+    box-shadow: var(--shadow-md);
+  }
+
+  /* Mapa ocupa tudo */
+  .map-container {
+    grid-column: 1;
+    height: 100vh;
+  }
+}
+
+/* --- MOBILE (<768px) --- */
+@media (max-width: 767px) {
+  .app-layout {
+    grid-template-columns: 1fr;
+    grid-template-rows: 50vh 1fr;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  /* Mapa no topo */
+  .map-container {
+    height: 50vh;
+    min-height: 40vh;
+  }
+
+  /* Sidebar vira painel inferior com scroll */
+  .sidebar {
+    height: 50vh;
+    border-right: none;
+    border-top: 1px solid var(--border-color);
+    overflow: hidden;
+  }
+
+  .sidebar-header {
+    padding: var(--space-md);
+  }
+
+  .sidebar-content {
+    padding: var(--space-md);
+    gap: var(--space-md);
+  }
+
+  /* Cards de resultado em coluna */
+  .results-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-sm);
+  }
+
+  .result-value {
+    font-size: 1.1rem;
+  }
+
+  /* Inputs menores */
+  .input-field {
+    padding: var(--space-sm) var(--space-md);
+  }
+}
+
+/* --- MOBILE PEQUENO (<480px) --- */
+@media (max-width: 479px) {
+  .results-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .travel-modes {
+    flex-wrap: wrap;
+  }
+
+  .travel-mode-btn {
+    flex: 0 0 calc(50% - var(--space-xs));
+  }
+}
+
+/* Ocultar toggle de sidebar no desktop */
+.sidebar-toggle {
+  display: none;
+}
+
+/* ============================================================
+   8. AUTOCOMPLETE CUSTOMIZADO
+   ============================================================ */
+.autocomplete-container {
+  position: relative;
+  width: 100%;
+}
+
+.autocomplete-dropdown {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 1010;
+  margin-top: 4px;
+  background: rgba(18, 18, 26, 0.95);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+  max-height: 200px;
+  overflow-y: auto;
+
+  /* Scrollbar fina para o dropdown */
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.1) transparent;
+}
+
+.autocomplete-dropdown::-webkit-scrollbar {
+  width: 4px;
+}
+
+.autocomplete-dropdown::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: var(--radius-full);
+}
+
+.autocomplete-item {
+  padding: 10px 14px;
+  cursor: pointer;
+  color: var(--text-primary);
+  font-size: 0.9rem;
+  transition: all var(--transition-fast);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: left;
+}
+
+.autocomplete-item:hover {
+  background: var(--bg-card-hover);
+  color: var(--accent-start);
+  padding-left: 18px; /* Pequeno efeito de slide no hover */
+}
+
+.autocomplete-item:not(:last-child) {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+}
